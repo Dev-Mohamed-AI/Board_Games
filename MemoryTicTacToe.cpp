@@ -32,3 +32,48 @@ bool MemoryTicTacToe::is_draw(const bgf::Player<char> &player) const
 {
     return n_moves == 9 && !is_win(player);
 }
+
+std::vector<std::vector<char>> MemoryTicTacToe::get_display_matrix() const
+{
+    std::vector<std::vector<char>> display = board;  
+
+    for (int _x = 0; _x < rows; ++_x) {                 
+        for (int _y = 0; _y < columns; ++_y) {          
+            if (display[_x][_y] != ' ') {              
+                display[_x][_y] = '*';                
+            }
+        }
+    }
+    return display;                                  
+}
+
+
+std::vector<bgf::Move<char>> MemoryTicTacToe::get_valid_moves(char symbol) const
+{
+    std::vector<bgf::Move<char>> moves;
+    moves.reserve(9 - n_moves);
+
+    for (int _x = 0; _x < rows; ++_x) {
+        for (int _y= 0; _y< columns; ++_y) {
+            if (board[_x][_y] == ' ') {
+                moves.emplace_back(_x, _y, symbol);
+            }
+        }
+    }
+    return moves;
+}
+
+std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player)
+{
+    int _x, _y;
+    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
+        << "), enter _x and _y (0 to 2): ";
+
+    while (!(std::cin >> _x >> _y) || _x < 0 || _x > 2 || _y < 0 || _y > 2) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
+    }
+
+    return bgf::Move<char>(_x,_y, player.get_symbol());
+}
