@@ -1,0 +1,48 @@
+
+
+#ifndef BOARD_GAMES_MEMORYTICTACTOE_H
+#define BOARD_GAMES_MEMORYTICTACTOE_H
+#include "BoardGame_Framework.h"
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+class MemoryTicTacToe : public bgf::Board<char>   {
+    public:
+    MemoryTicTacToe() : bgf::Board<char>(3, 3 , ' ' ) {};
+    bool update_board(const bgf::Move<char>&) override;
+    bool is_win(const bgf::Player<char> &player) const override;
+    bool is_draw(const bgf::Player<char>& player) const override;
+
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#endif //BOARD_GAMES_MEMORYTICTACTOE_H
