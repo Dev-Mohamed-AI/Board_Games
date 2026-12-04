@@ -1,4 +1,6 @@
 #include "MemoryTicTacToe.h"
+#include <limits>
+#include <iostream>
 
 bool MemoryTicTacToe::update_board(const bgf::Move<char>& move)
 {
@@ -63,16 +65,22 @@ std::vector<bgf::Move<char>> MemoryTicTacToe::get_valid_moves(char symbol) const
     return moves;
 }
 
+
+
+
+
+
+
 std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player)
 {
     int _x, _y;
     std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
-        << "), enter _x and _y (0 to 2): ";
+        << "), enter The row and Columns from (0 to 2): ";
 
     while (!(std::cin >> _x >> _y) || _x < 0 || _x > 2 || _y < 0 || _y > 2) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
+        std::cout << "Invalid input. Please enter two numbers from 0 and 2: ";
     }
 
     return bgf::Move<char>(_x,_y, player.get_symbol());
