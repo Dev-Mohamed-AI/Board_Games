@@ -66,11 +66,6 @@ std::vector<bgf::Move<char>> MemoryTicTacToe::get_valid_moves(char symbol) const
 }
 
 
-
-
-
-
-
 std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player)
 {
     int _x, _y;
@@ -84,4 +79,38 @@ std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player
     }
 
     return bgf::Move<char>(_x,_y, player.get_symbol());
+}
+
+std::array<std::shared_ptr<bgf::Player<char>>, 2>
+MemoryConsoleUI::setup_players()
+{
+    auto create_player = [this](const std::string& label, char symbol)
+        -> std::shared_ptr<bgf::Player<char>>
+    {
+        std::string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+
+        if (type == bgf::PlayerType::AI)
+        {
+            std::cout <<"AI is not available in Memory, using Random instead.\n";
+
+            type = bgf::PlayerType::RANDOM;
+        }
+
+        switch (type)
+        {
+            case bgf::PlayerType::RANDOM:
+                return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
+
+            case bgf::PlayerType::HUMAN:
+            default:
+                return std::make_shared<bgf::Player<char>>(
+                    name, symbol, bgf::PlayerType::HUMAN);
+        }
+    };
+
+    return {
+        create_player("Player X", 'X'),
+        create_player("Player O", 'O')
+    };
 }
