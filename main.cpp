@@ -2,6 +2,7 @@
 #include <iostream>
 #include "MemoryTicTacToe.h"
 #include "NumericalTicTacToe.h"
+#include <limits>
 
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
@@ -40,6 +41,7 @@ int main() {
         switch (choice) {
         case 9:
             play_numerical();
+             break;
         case 13:
             play_memory();
              break;
