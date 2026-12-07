@@ -71,6 +71,9 @@ std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player
         << "), enter The row and Columns from (0 to 2): ";
 
     while (!(std::cin >> _x >> _y) || _x < 0 || _x > 2 || _y < 0 || _y > 2) {
+        if (std::cin.eof() || std::cin.bad() ){
+            return std::nullopt;
+        }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         std::cout << "Invalid input. Please enter two numbers from 0 and 2: ";
