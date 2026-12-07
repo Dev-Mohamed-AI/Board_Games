@@ -11,7 +11,7 @@
 
 class MemoryTicTacToe : public bgf::Board<char>   {
     public:
-    MemoryTicTacToe() : bgf::Board<char>(3, 3 , ' ' ) {};
+    MemoryTicTacToe() : bgf::Board<char>(3, 3 , ' ' ) {}
     bool update_board(const bgf::Move<char>&) override;
     bool is_win(const bgf::Player<char> &player) const override;
     bool is_draw(const bgf::Player<char>& player) const override;
@@ -27,31 +27,5 @@ public:
     std::optional<bgf::Move<char>>
         get_human_move(const bgf::Player<char>& player) override;
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 #endif //BOARD_GAMES_MEMORYTICTACTOE_H

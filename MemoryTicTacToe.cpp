@@ -49,7 +49,6 @@ std::vector<std::vector<char>> MemoryTicTacToe::get_display_matrix() const
     return display;                                  
 }
 
-
 std::vector<bgf::Move<char>> MemoryTicTacToe::get_valid_moves(char symbol) const
 {
     std::vector<bgf::Move<char>> moves;
@@ -64,7 +63,6 @@ std::vector<bgf::Move<char>> MemoryTicTacToe::get_valid_moves(char symbol) const
     }
     return moves;
 }
-
 
 std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player)
 {
