@@ -1,5 +1,4 @@
 #include "BoardGame_Framework.h"
-#include "XO_Game.h"
 #include <iostream>
 #include "MemoryTicTacToe.h"
 #include "NumericalTicTacToe.h"
