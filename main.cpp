@@ -4,14 +4,6 @@
 #include "MemoryTicTacToe.h"
 #include "NumericalTicTacToe.h"
 
-void play_xo() {
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto board = std::make_shared<XOBoard>();
-    auto players = ui->setup_players();
-
-    bgf::GameEngine<char> game(board, players, ui);
-    game.run();
-}
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
     auto board =std::make_shared<NumericalTicTacToe>();
@@ -32,9 +24,8 @@ int main() {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
-            << "1. Classic X-O (3x3)\n"
             << "9.Numerical Tic Tac Toe (3x3)\n"
-            << "14.MemoryTicTacToe (3x3)\n"
+            << "13.MemoryTicTacToe (3x3)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -48,12 +39,9 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
-        case 1:
-            play_xo();
-            break;
         case 9:
             play_numerical();
-        case 14:
+        case 13:
             play_memory();
              break;
         default:
