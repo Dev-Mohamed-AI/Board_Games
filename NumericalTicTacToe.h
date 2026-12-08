@@ -21,8 +21,6 @@ public:
 };
 
 class NumericalConsolUI : public bgf::ConsoleUI<int> {
-private:
-    std::array<bool , 10> used{};
 public:
     std::array<std::shared_ptr<bgf::Player<int>>, 2> setup_players() override;
     std::optional<bgf::Move<int>> get_human_move(const bgf::Player<int> &player) override;

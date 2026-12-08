@@ -128,21 +128,18 @@ std::optional<bgf::Move<int> > NumericalConsolUI::get_human_move(const bgf::Play
 
     if (player.get_symbol() == 1) {
         std::cout << '\n' << "Enter odd Value between (1 : 9) : ";
-        while (!(std::cin>>value) || value % 2 == 0 || value > 9 || value < 1 || used[value]) {
+        while (!(std::cin>>value) || value % 2 == 0 || value > 9 || value < 1 ) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max() , '\n');
             std::cout << "Invalid input. enter odd number between (1 : 9): ";
         }
-        used[value] = true;
-    }
-    else if (player.get_symbol() == 2) {
+    }else {
         std::cout << '\n' << "Enter even Value between (2 : 8) : ";
-        while (!(std::cin>>value) || value % 2 == 1 || value > 8 || value < 2 || used[value]) {
+        while (!(std::cin>>value) || value % 2 == 1 || value > 8 || value < 2) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max() , '\n');
             std::cout << "Invalid input. enter even number between (2 : 8): ";
         }
-        used[value] = true;
     }
 
     return bgf::Move<int>(x,y,value);
