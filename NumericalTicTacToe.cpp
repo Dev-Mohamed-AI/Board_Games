@@ -9,7 +9,7 @@ bool NumericalTicTacToe::update_board(const bgf::Move<int> &move) {
     int y = move.get_y();
     int num = move.get_symbol();
 
-    if (!in_bounds(x,y) || board[x][y] != 0 || used[num] || num < 1 || num > 9) {
+    if (!in_bounds(x,y) || num < 1 || num > 9 || board[x][y] != 0 || used[num]) {
         return false;
     }
 
@@ -24,29 +24,42 @@ bool NumericalTicTacToe::update_board(const bgf::Move<int> &move) {
 }
 
 bool NumericalTicTacToe::is_win(const bgf::Player<int> &player) const {
-    int sum;
+    int sum , cnt;
     bool end = false;
 
     for (int i = 0; i < 3; ++i) {
-        sum = 0;
+        sum = cnt = 0;
         for (int j = 0; j < 3; ++j) {
             sum += board[i][j];
+            if (board[i][j] > 0)cnt++;
         }
-        if (sum == 15){end = true; break;}
+        if (sum == 15 && cnt == 3){end = true; break;}
     }
-    if (!end)
+    if (!end) {
         for (int j = 0; j < 3; ++j) {
-            sum = 0;
+            sum = cnt = 0;
             for (int i = 0; i < 3; ++i) {
                 sum += board[i][j];
+                if (board[i][j] > 0)cnt++;
             }
-            if (sum == 15){end = true; break;}
+            if (sum == 15 && cnt == 3){end = true; break;}
         }
+    }
     if (!end) {
-        sum = 0;
-        int other = board[2][0] + board[1][1] + board[0][2];
-        sum += board[0][0] + board[1][1] + board[2][2];
-        if (sum == 15 || other == 15)end = true;
+        sum = cnt = 0;
+        for (int i = 0 , j = 0; i < 3; ++i,++j) {
+            sum += board[i][j];
+            if (board[i][j] > 0)cnt++;
+        }
+        if (sum == 15 && cnt == 3)end = true;
+        else {
+            sum = cnt = 0;
+            for (int i = 2, j = 0; i >= 0; i--,j++) {
+                sum += board[i][j];
+                if (board[i][j] > 0)cnt++;
+            }
+            if (sum == 15 && cnt == 3)end = true;
+        }
     }
     return end;
 }
@@ -64,8 +77,9 @@ std::vector<bgf::Move<int>> NumericalTicTacToe::get_valid_moves(int symbol) cons
         if (!used[num] && expected_player == (num % 2)) {
             for (int i = 0; i < rows; ++i) {
                 for (int j = 0; j < columns; ++j) {
-                    if (board[i][j] == 0)
+                    if (board[i][j] == 0) {
                         moves.emplace_back(i,j,num);
+                    }
                 }
             }
         }
@@ -114,19 +128,21 @@ std::optional<bgf::Move<int> > NumericalConsolUI::get_human_move(const bgf::Play
 
     if (player.get_symbol() == 1) {
         std::cout << '\n' << "Enter odd Value between (1 : 9) : ";
-        while (!(std::cin>>value) || value % 2 == 0 || value > 9 || value < 1) {
+        while (!(std::cin>>value) || value % 2 == 0 || value > 9 || value < 1 || used[value]) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max() , '\n');
             std::cout << "Invalid input. enter odd number between (1 : 9): ";
         }
+        used[value] = true;
     }
     else if (player.get_symbol() == 2) {
         std::cout << '\n' << "Enter even Value between (2 : 8) : ";
-        while (!(std::cin>>value) || value % 2 == 1 || value > 8 || value < 2) {
+        while (!(std::cin>>value) || value % 2 == 1 || value > 8 || value < 2 || used[value]) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max() , '\n');
-            std::cout << "Invalid input. enter odd number between (2 : 8): ";
+            std::cout << "Invalid input. enter even number between (2 : 8): ";
         }
+        used[value] = true;
     }
 
     return bgf::Move<int>(x,y,value);

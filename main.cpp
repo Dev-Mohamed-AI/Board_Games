@@ -41,11 +41,11 @@ int main() {
         switch (choice) {
         case 9:
             play_numerical();
-<<<<<<< Updated upstream
+// <<<<<<< Updated upstream
              break;
-=======
+// =======
         
->>>>>>> Stashed changes
+// >>>>>>> Stashed changes
         case 13:
             play_memory();
              break;
