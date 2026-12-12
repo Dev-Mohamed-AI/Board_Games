@@ -4,6 +4,7 @@
 #include "NumericalTicTacToe.h"
 #include <limits>
 #include "PyramidTicTacToe.h"
+#include "FourXFour.h"
 
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
@@ -20,6 +21,13 @@ void play_memory() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+void play_FourXFourBoard() {
+    auto ui = std::make_shared<FourXFourConsoleUI>();
+    auto board = std::make_shared<FourXFourBoard>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
 void play_Pyramid() {
     auto ui = std::make_shared<PyramidConsoleUI>();
     auto board = std::make_shared<PyramidTicTacToe>();
@@ -32,6 +40,7 @@ int main() {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
+            << "7.FourXFour\n"
             << "8.Pyramid\n"
             << "9.Numerical Tic Tac Toe (3x3)\n"
             << "13.MemoryTicTacToe (3x3)\n"
@@ -48,6 +57,9 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
+        case 7:
+              play_FourXFourBoard();
+              break;
         case 8:
              play_Pyramid();
              break;
