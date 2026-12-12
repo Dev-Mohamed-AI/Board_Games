@@ -5,12 +5,21 @@
 #include <limits>
 #include "PyramidTicTacToe.h"
 #include "FourXFour.h"
+#include "MisereTicTacToe.h"
 
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
-    auto board =std::make_shared<NumericalTicTacToe>();
+    auto board = std::make_shared<NumericalTicTacToe>();
     auto players = ui->setup_players();
-    bgf::GameEngine<int>game(board,players,ui);
+    bgf::GameEngine<int> game(board, players, ui);
+    game.run();
+}
+
+void play_misere() {
+    auto ui = std::make_shared<MisereConsolUI>();
+    auto board = std::make_shared<MisereTicTacToe>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
 
@@ -21,6 +30,7 @@ void play_memory() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+
 void play_FourXFourBoard() {
     auto ui = std::make_shared<FourXFourConsoleUI>();
     auto board = std::make_shared<FourXFourBoard>();
@@ -28,6 +38,7 @@ void play_FourXFourBoard() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+
 void play_Pyramid() {
     auto ui = std::make_shared<PyramidConsoleUI>();
     auto board = std::make_shared<PyramidTicTacToe>();
@@ -35,17 +46,19 @@ void play_Pyramid() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
-            << "   FCAI Board Games Menu\n"
-            << "==============================\n"
-            << "7.FourXFour\n"
-            << "8.Pyramid\n"
-            << "9.Numerical Tic Tac Toe (3x3)\n"
-            << "13.MemoryTicTacToe (3x3)\n"
-            << "0. Exit\n"
-            << "Choose a game: ";
+                << "   FCAI Board Games Menu\n"
+                << "==============================\n"
+                << "7.FourXFour\n"
+                << "5.Misere Tic Tac Toe\n"
+                << "8.Pyramid\n"
+                << "9.Numerical Tic Tac Toe (3x3)\n"
+                << "13.MemoryTicTacToe (3x3)\n"
+                << "0. Exit\n"
+                << "Choose a game: ";
 
         int choice;
         if (!(std::cin >> choice)) {
@@ -57,21 +70,24 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
-        case 7:
-              play_FourXFourBoard();
-              break;
-        case 8:
-             play_Pyramid();
-             break;
-        case 9:
-            play_numerical();
-             break;
-        case 13:
-            play_memory();
-             break;
-        default:
-            std::cout << "Invalid choice. Try again.\n";
-            break;
+            case 5:
+                play_misere();
+                break;
+            case 7:
+                play_FourXFourBoard();
+                break;
+            case 8:
+                play_Pyramid();
+                break;
+            case 9:
+                play_numerical();
+                break;
+            case 13:
+                play_memory();
+                break;
+            default:
+                std::cout << "Invalid choice. Try again.\n";
+                break;
         }
     }
     return 0;
