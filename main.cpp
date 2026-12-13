@@ -5,25 +5,36 @@
 #include <limits>
 #include "SUS.h"
 #include "connect_four.h"
+#include "DiamondTicTacToe.h"
 #include "PyramidTicTacToe.h"
 #include "FourXFour.h"
 #include "MisereTicTacToe.h"
 #include "FiveByFiveTicTacToe.h"
-void play_SUS(){
-    std::shared_ptr<bgf::Board<char>> board = std::make_shared<SUSBoard>();
-    std::shared_ptr<bgf::UI<char>> ui = std::make_shared<SUSConsoleUI>();
-    std::array<std::shared_ptr<bgf::Player<char>>, 2> players = ui->setup_players();
+
+void play_SUS() {
+    std::shared_ptr<bgf::Board<char> > board = std::make_shared<SUSBoard>();
+    std::shared_ptr<bgf::UI<char> > ui = std::make_shared<SUSConsoleUI>();
+    std::array<std::shared_ptr<bgf::Player<char> >, 2> players = ui->setup_players();
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
 
-void play_connect_four(){
-    std::shared_ptr<bgf::Board<char>> board= std::make_shared<connect_four_Board>();
-    std::shared_ptr<bgf::UI<char>> ui= std::make_shared<connect_four_ConsoleUI>();
-    std::array<std::shared_ptr<bgf::Player<char>>,2> players= ui->setup_players();
-    bgf::GameEngine<char> game(board,players,ui);
+void play_Diamond() {
+    auto ui = std::make_shared<DiamondConsolUI>();
+    auto board = std::make_shared<DiamondTicTacToe>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+
+void play_connect_four() {
+    std::shared_ptr<bgf::Board<char> > board = std::make_shared<connect_four_Board>();
+    std::shared_ptr<bgf::UI<char> > ui = std::make_shared<connect_four_ConsoleUI>();
+    std::array<std::shared_ptr<bgf::Player<char> >, 2> players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
     auto board = std::make_shared<NumericalTicTacToe>();
@@ -63,13 +74,15 @@ void play_Pyramid() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
-void play_FiveByFive(){
-     auto ui = std::make_shared<FiveByFiveConsoleUI>();
+
+void play_FiveByFive() {
+    auto ui = std::make_shared<FiveByFiveConsoleUI>();
     auto board = std::make_shared<FiveByFiveBoard>();
     auto players = ui->setup_players();
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -80,6 +93,7 @@ int main() {
                 << "3.FIveByFive\n"
                 << "7.FourXFour\n"
                 << "5.Misere Tic Tac Toe\n"
+                << "6.Diamond Tic Tac Toe\n"
                 << "8.Pyramid\n"
                 << "9.Numerical Tic Tac Toe (3x3)\n"
                 << "13.MemoryTicTacToe (3x3)\n"
@@ -103,10 +117,13 @@ int main() {
                 play_connect_four();
                 break;
             case 3:
-            play_FiveByFive();
-            break;
+                play_FiveByFive();
+                break;
             case 5:
                 play_misere();
+                break;
+            case 6:
+                play_Diamond();
                 break;
             case 7:
                 play_FourXFourBoard();
