@@ -8,6 +8,7 @@
 #include "PyramidTicTacToe.h"
 #include "FourXFour.h"
 #include "MisereTicTacToe.h"
+#include "FiveByFiveTicTacToe.h"
 void play_SUS(){
     std::shared_ptr<bgf::Board<char>> board = std::make_shared<SUSBoard>();
     std::shared_ptr<bgf::UI<char>> ui = std::make_shared<SUSConsoleUI>();
@@ -62,7 +63,13 @@ void play_Pyramid() {
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
-
+void play_FiveByFive(){
+     auto ui = std::make_shared<FiveByFiveConsoleUI>();
+    auto board = std::make_shared<FiveByFiveBoard>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -70,6 +77,7 @@ int main() {
                 << "==============================\n"
                 << "1.SUS (3x3)\n"
                 << "2.Four-in-a-row (6x7)\n"
+                << "3.FIveByFive\n"
                 << "7.FourXFour\n"
                 << "5.Misere Tic Tac Toe\n"
                 << "8.Pyramid\n"
@@ -94,6 +102,9 @@ int main() {
             case 2:
                 play_connect_four();
                 break;
+            case 3:
+            play_FiveByFive();
+            break;
             case 5:
                 play_misere();
                 break;
