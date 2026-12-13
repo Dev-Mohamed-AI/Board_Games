@@ -70,6 +70,9 @@ bool FourXFourBoard::is_win(const bgf::Player<char> &player) const {
     }
     return false;
 }
+bool FourXFourBoard::is_draw(const bgf::Player<char>& player) const {
+    return n_moves >= 100 && !is_win(player);
+}
 
 std::vector<bgf::Move<char> > FourXFourBoard::get_valid_moves(char symbol) const {
     std::vector<bgf::Move<char> > valid_moves;

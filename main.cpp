@@ -3,10 +3,26 @@
 #include "MemoryTicTacToe.h"
 #include "NumericalTicTacToe.h"
 #include <limits>
+#include "SUS.h"
+#include "connect_four.h"
 #include "PyramidTicTacToe.h"
 #include "FourXFour.h"
 #include "MisereTicTacToe.h"
+void play_SUS(){
+    std::shared_ptr<bgf::Board<char>> board = std::make_shared<SUSBoard>();
+    std::shared_ptr<bgf::UI<char>> ui = std::make_shared<SUSConsoleUI>();
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
 
+void play_connect_four(){
+    std::shared_ptr<bgf::Board<char>> board= std::make_shared<connect_four_Board>();
+    std::shared_ptr<bgf::UI<char>> ui= std::make_shared<connect_four_ConsoleUI>();
+    std::array<std::shared_ptr<bgf::Player<char>>,2> players= ui->setup_players();
+    bgf::GameEngine<char> game(board,players,ui);
+    game.run();
+}
 void play_numerical() {
     auto ui = std::make_shared<NumericalConsolUI>();
     auto board = std::make_shared<NumericalTicTacToe>();
@@ -52,6 +68,8 @@ int main() {
         std::cout << "\n==============================\n"
                 << "   FCAI Board Games Menu\n"
                 << "==============================\n"
+                << "1.SUS (3x3)\n"
+                << "2.Four-in-a-row (6x7)\n"
                 << "7.FourXFour\n"
                 << "5.Misere Tic Tac Toe\n"
                 << "8.Pyramid\n"
@@ -70,6 +88,12 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
+            case 1:
+                play_SUS();
+                break;
+            case 2:
+                play_connect_four();
+                break;
             case 5:
                 play_misere();
                 break;
