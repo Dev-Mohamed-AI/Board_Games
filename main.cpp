@@ -10,6 +10,7 @@
 #include "FourXFour.h"
 #include "MisereTicTacToe.h"
 #include "FiveByFiveTicTacToe.h"
+#include "ObstaclesTicTacToe.h"
 #include "WordTicTacToe.h"
 
 
@@ -24,6 +25,14 @@ void play_SUS() {
 void play_Diamond() {
     auto ui = std::make_shared<DiamondConsolUI>();
     auto board = std::make_shared<DiamondTicTacToe>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_Obstacles() {
+    auto ui = std::make_shared<ObstaclesConsolUI>();
+    auto board = std::make_shared<ObstaclesTicTacToe>();
     auto players = ui->setup_players();
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
@@ -110,6 +119,7 @@ int main() {
                 << "8.Pyramid\n"
                 << "9.Numerical Tic Tac Toe (3x3)\n"
                 << "10.MemoryTicTacToe (3x3)\n"
+                << "11.Obstacles Tic Tac Toe (6x6)\n"
                 << "0. Exit\n"
                 << "Choose a game: ";
 
@@ -153,6 +163,9 @@ int main() {
                 break;
             case 10:
                 play_memory();
+                break;
+            case 11:
+                play_Obstacles();
                 break;
             default:
                 std::cout << "Invalid choice. Try again.\n";
