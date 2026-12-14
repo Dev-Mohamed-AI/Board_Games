@@ -117,6 +117,7 @@ int main() {
         if (!(std::cin >> choice)) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            if (std::cin.eof())break;
             continue;
         }
 
