@@ -3,16 +3,12 @@
 #include <string>
 #include <unordered_set>
 
-// ==================== Board ====================
-
-// Word Tic-Tac-Toe: players place letters on a 3x3 grid.
-// The first player to make a valid 3-letter word (row, column or diagonal) wins.
 class WordBoard : public bgf::Board<char> {
 private:
     static constexpr char EMPTY_CELL = ' ';
     static constexpr int TOTAL_CELLS = 9;
 
-    std::unordered_set<std::string> dictionary;   // valid words loaded from dic.txt
+    std::unordered_set<std::string> dictionary;   
 
     bool is_word(char a, char b, char c) const;
 
@@ -29,9 +25,6 @@ public:
 };
 
 // ==================== Smart AI Player ====================
-
-// Smart AI: minimax search on a cloned board, looking two moves ahead
-// (my move, then the opponent's reply).
 class WordPlayer : public bgf::Player<char> {
 private:
     static constexpr int SEARCH_DEPTH = 2;
@@ -44,7 +37,6 @@ public:
     std::optional<bgf::Move<char>> choose_move() override;
 };
 
-// ==================== Console UI ====================
 
 class WordConsoleUI : public bgf::ConsoleUI<char> {
 public:

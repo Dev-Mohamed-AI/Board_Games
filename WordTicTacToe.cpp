@@ -1,8 +1,6 @@
 #include "WordTicTacToe.h"
 #include <fstream>
 
-// ==================== Board ====================
-
 WordBoard::WordBoard(const std::string& dictionary_file)
     : bgf::Board<char>(3, 3, EMPTY_CELL) {
     std::ifstream file(dictionary_file);
@@ -38,27 +36,23 @@ std::unique_ptr<bgf::Board<char>> WordBoard::clone() const {
     return std::make_unique<WordBoard>(*this);
 }
 
-// Empty cells make a string that is not in the dictionary, so no extra check is needed.
 bool WordBoard::is_word(char a, char b, char c) const {
     return dictionary.count(std::string{ a, b, c }) > 0;
 }
 
-// Words are read left to right, top to bottom, and along both diagonals from the top.
-// The game stops at the first word, so a word on the board belongs to the player who just moved.
 bool WordBoard::is_win(const bgf::Player<char>& player) const {
     for (int i = 0; i < 3; ++i) {
-        if (is_word(board[i][0], board[i][1], board[i][2])) return true;   // row i
-        if (is_word(board[0][i], board[1][i], board[2][i])) return true;   // column i
+        if (is_word(board[i][0], board[i][1], board[i][2])) return true;  
+        if (is_word(board[0][i], board[1][i], board[2][i])) return true;   
     }
-    return is_word(board[0][0], board[1][1], board[2][2]) ||               // main diagonal
-           is_word(board[0][2], board[1][1], board[2][0]);                 // other diagonal
+    return is_word(board[0][0], board[1][1], board[2][2]) ||               
+           is_word(board[0][2], board[1][1], board[2][0]);                 
 }
 
 bool WordBoard::is_draw(const bgf::Player<char>& player) const {
     return n_moves == TOTAL_CELLS && !is_win(player);
 }
 
-// Any empty cell with any letter is a valid move (the symbol argument is not used here).
 std::vector<bgf::Move<char>> WordBoard::get_valid_moves(char) const {
     std::vector<bgf::Move<char>> moves;
 
@@ -76,8 +70,6 @@ WordPlayer::WordPlayer(std::string name, char symbol)
     : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {
 }
 
-// Score: a word made by me is good, a word made by the opponent is bad (faster is better).
-// Positions where nobody makes a word within the search depth score 0.
 int WordPlayer::minimax(bgf::Board<char>& sim_board, int depth_left, bool is_maximizing) const {
     if (depth_left == 0) return 0;
 
@@ -132,7 +124,6 @@ std::optional<bgf::Move<char>> WordPlayer::choose_move() {
     return best_move;
 }
 
-// ==================== Console UI ====================
 
 WordConsoleUI::WordConsoleUI()
     : bgf::ConsoleUI<char>(3) {
