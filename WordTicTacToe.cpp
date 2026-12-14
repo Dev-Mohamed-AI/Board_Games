@@ -21,20 +21,7 @@ bool WordBoard::update_board(const bgf::Move<char>& move) {
     return true;
 }
 
-bool WordBoard::undo_move(const bgf::Move<char>& move) {
-    int row = move.get_x();
-    int col = move.get_y();
 
-    if (!in_bounds(row, col) || board[row][col] == EMPTY_CELL) return false;
-
-    board[row][col] = EMPTY_CELL;
-    --n_moves;
-    return true;
-}
-
-std::unique_ptr<bgf::Board<char>> WordBoard::clone() const {
-    return std::make_unique<WordBoard>(*this);
-}
 
 bool WordBoard::is_word(char a, char b, char c) const {
     return dictionary.count(std::string{ a, b, c }) > 0;
@@ -64,65 +51,7 @@ std::vector<bgf::Move<char>> WordBoard::get_valid_moves(char) const {
     return moves;
 }
 
-// ==================== Smart AI Player ====================
 
-WordPlayer::WordPlayer(std::string name, char symbol)
-    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {
-}
-
-int WordPlayer::minimax(bgf::Board<char>& sim_board, int depth_left, bool is_maximizing) const {
-    if (depth_left == 0) return 0;
-
-    std::vector<bgf::Move<char>> moves = sim_board.get_valid_moves(symbol);
-    if (moves.empty()) return 0;
-
-    int best_score = is_maximizing ? std::numeric_limits<int>::min()
-                                   : std::numeric_limits<int>::max();
-
-    for (const auto& move : moves) {
-        sim_board.update_board(move);
-
-        int score;
-        if (sim_board.is_win(*this))
-            score = is_maximizing ? 10 + depth_left : -(10 + depth_left);
-        else
-            score = minimax(sim_board, depth_left - 1, !is_maximizing);
-
-        sim_board.undo_move(move);
-
-        if (is_maximizing) best_score = std::max(best_score, score);
-        else               best_score = std::min(best_score, score);
-    }
-    return best_score;
-}
-
-std::optional<bgf::Move<char>> WordPlayer::choose_move() {
-    const bgf::Board<char>* board = get_board_ptr();
-    if (!board) return std::nullopt;
-
-    std::unique_ptr<bgf::Board<char>> sim_board = board->clone();
-    std::vector<bgf::Move<char>> candidates = sim_board->get_valid_moves(symbol);
-    if (candidates.empty()) return std::nullopt;
-
-    int best_score = std::numeric_limits<int>::min();
-    std::optional<bgf::Move<char>> best_move = std::nullopt;
-
-    for (const auto& move : candidates) {
-        sim_board->update_board(move);
-
-        int score;
-        if (sim_board->is_win(*this)) score = 10 + SEARCH_DEPTH;
-        else                          score = minimax(*sim_board, SEARCH_DEPTH - 1, false);
-
-        sim_board->undo_move(move);
-
-        if (score > best_score) {
-            best_score = score;
-            best_move = move;
-        }
-    }
-    return best_move;
-}
 
 
 WordConsoleUI::WordConsoleUI()
@@ -132,14 +61,22 @@ WordConsoleUI::WordConsoleUI()
 std::array<std::shared_ptr<bgf::Player<char>>, 2> WordConsoleUI::setup_players() {
     auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
         std::string name = prompt_player_name(label);
-        bgf::PlayerType type = prompt_player_type(label);
+        bgf::PlayerType user = prompt_player_type(label);
 
-        if (type == bgf::PlayerType::RANDOM)
-            return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
-        if (type == bgf::PlayerType::AI)
-            return std::make_shared<WordPlayer>(name, symbol);
+        
+        if (user == bgf::PlayerType::AI){
+        std:: cout << "There is not AI in this game using a Random Player\n";
+           user = bgf::PlayerType::RANDOM;
+        }
 
-        return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        switch (user){
+            case bgf::PlayerType::RANDOM:
+                return std::make_shared<bgf::RandomPlayer<char> >(name, symbol);
+            case bgf::PlayerType::HUMAN:
+            default:
+                return std::make_shared<bgf::Player<char> >(name, symbol, bgf::PlayerType::HUMAN);
+        }
+        
         };
 
     return {
