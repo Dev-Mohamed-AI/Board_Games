@@ -11,15 +11,8 @@
 #include "MisereTicTacToe.h"
 #include "FiveByFiveTicTacToe.h"
 #include "WordTicTacToe.h"
-#include "XO_Game.h"
 
-void play_xo() {
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto board = std::make_shared<XOBoard>();
-    auto players = ui->setup_players();
-    bgf::GameEngine<char> game(board, players, ui);
-    game.run();
-}
+
 void play_SUS() {
     std::shared_ptr<bgf::Board<char> > board = std::make_shared<SUSBoard>();
     std::shared_ptr<bgf::UI<char> > ui = std::make_shared<SUSConsoleUI>();
@@ -107,17 +100,16 @@ int main() {
         std::cout << "\n==============================\n"
                 << "   FCAI Board Games Menu\n"
                 << "==============================\n"
-                << "1. Classic X-O (3x3)\n"
-                << "2.SUS (3x3)\n"
-                << "3.Four-in-a-row (6x7)\n"
-                << "4.FIveByFive\n"
-                << "5.Word\n"
-                << "6.FourXFour\n"
-                << "7.Misere Tic Tac Toe\n"
-                << "8.Diamond Tic Tac Toe\n"
-                << "9.Pyramid\n"
-                << "10.Numerical Tic Tac Toe (3x3)\n"
-                << "11.MemoryTicTacToe (3x3)\n"
+                << "1.SUS (3x3)\n"
+                << "2.Four-in-a-row (6x7)\n"
+                << "3.FIveByFive\n"
+                << "4.Word\n"
+                << "5.Misere Tic Tac Toe\n"
+                << "6.Diamond Tic Tac Toe\n"
+                << "7.FourXFour\n"
+                << "8.Pyramid\n"
+                << "9.Numerical Tic Tac Toe (3x3)\n"
+                << "10.MemoryTicTacToe (3x3)\n"
                 << "0. Exit\n"
                 << "Choose a game: ";
 
@@ -131,37 +123,34 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
-            case 1 :
-            void play_xo();
-            break;
-            case 2:
+            case 1:
                 play_SUS();
                 break;
-            case 3:
+            case 2:
                 play_connect_four();
                 break;
-            case 4:
+            case 3:
                 play_FiveByFive();
                 break;
+            case 4:
+                play_Word();
+                break;
             case 5:
-            play_Word();
-            break;
-            case 6:
                 play_misere();
                 break;
-            case 7:
+            case 6:
                 play_Diamond();
                 break;
-            case 8:
+            case 7:
                 play_FourXFourBoard();
                 break;
-            case 9:
+            case 8:
                 play_Pyramid();
                 break;
-            case 10:
+            case 9:
                 play_numerical();
                 break;
-            case 11:
+            case 10:
                 play_memory();
                 break;
             default:
