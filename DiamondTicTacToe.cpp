@@ -38,7 +38,8 @@ bool DiamondTicTacToe::is_win(const bgf::Player<char> &player) const {
     };
 
     auto record_steak = [](int cnt, bool &has3, bool &has4) {
-        if (cnt == 3)has3 = true;
+        if (cnt == 5)has3 = has4 = true;
+        else if (cnt == 3)has3 = true;
         else if (cnt == 4)has4 = true;
     };
 
@@ -153,12 +154,12 @@ std::array<std::shared_ptr<bgf::Player<char> >, 2> DiamondConsolUI::setup_player
 std::optional<bgf::Move<char> > DiamondConsolUI::get_human_move(const bgf::Player<char> &player) {
     int x, y;
     std::cout << '\n' << player.get_name() << " (" << player.get_symbol()
-            << "), Enter a row and a column (from 0 to 7): ";
+            << "), Enter a row and a column (from 0 to 6): ";
 
-    while (!(std::cin >> x >> y) || x > 7 || x < 0 || y > 7 || y < 0 || (abs(x - 3) + abs(y - 3) > 3)) {
+    while (!(std::cin >> x >> y) || x > 6 || x < 0 || y > 6 || y < 0 || (abs(x - 3) + abs(y - 3) > 3)) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Invalid inputs. Please enter two numbers from 0 to 7: ";
+        std::cout << "Invalid inputs. Please enter two numbers from 0 to 6: ";
     }
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
