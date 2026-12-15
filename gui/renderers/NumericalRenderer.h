@@ -36,6 +36,11 @@ public:
                                             hovered ? Theme::SurfaceHover : Theme::SurfaceTop,
                                             Theme::Surface, border, borderW);
 
+                // Winning line: tint + outline in the winner's colour.
+                if (isWinCell(r, c)) {
+                    ctx.drawRoundedRect(cr, 12.0f, Theme::withAlpha(winColor(), 60), winColor(), 3.4f);
+                }
+
                 if (state.cells[r][c].state == CellState::Occupied) {
                     Gdiplus::Color col = (state.cells[r][c].ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
                     ctx.drawText(Theme::toWide(state.cells[r][c].displayText), cr, col, symSize, true);
@@ -141,6 +146,43 @@ public:
             }
         }
         return std::nullopt;
+    }
+
+    // Lets the window play a "select" sound when a cell gets selected.
+    std::optional<std::pair<int, int>> getSelectedCell() const override {
+        if (selRow_ >= 0 && selCol_ >= 0) return std::make_pair(selRow_, selCol_);
+        return std::nullopt;
+    }
+
+    long long hoverKey() const override {
+        return (static_cast<long long>(hoverRow_ + 1) * 100 + (hoverCol_ + 1)) * 100 + (hoverBtn_ + 1);
+    }
+
+    // Hand cursor over the number buttons and over empty cells.
+    bool wantsHandCursor(int mx, int my, const Rect& bounds, const BoardSnapshot& state,
+                         const std::vector<std::string>& availablePayloads, bool isHumanTurn,
+                         int /*currentPlayerIndex*/) const override {
+        if (!isHumanTurn || state.rows <= 0 || state.cols <= 0) return false;
+
+        int gridH = bounds.height - 74;
+        if (gridH <= 0) return false;
+
+        auto btnRects = computeNumberButtons(bounds, static_cast<int>(availablePayloads.size()));
+        for (const Rect& b : btnRects) {
+            if (b.contains(mx, my)) return true;
+        }
+
+        int cellSize = (std::min)(bounds.width / state.cols, gridH / state.rows);
+        if (cellSize <= 0) return false;
+
+        int startX = bounds.x + (bounds.width - cellSize * state.cols) / 2;
+        int startY = bounds.y + (gridH - cellSize * state.rows) / 2;
+        if (mx < startX || my < startY) return false;
+
+        int col = (mx - startX) / cellSize;
+        int row = (my - startY) / cellSize;
+        if (row >= state.rows || col >= state.cols) return false;
+        return state.cells[row][col].state == CellState::Empty;
     }
 
     void clearSelection() override {

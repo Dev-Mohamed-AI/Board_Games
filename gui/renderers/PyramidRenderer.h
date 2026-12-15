@@ -56,6 +56,11 @@ public:
                     ctx.drawRoundedRectGradient(cr, 12.0f, Theme::SurfaceTop, Theme::Surface, border, borderW);
                 }
 
+                // Winning line: tint + outline in the winner's colour.
+                if (isWinCell(r, c)) {
+                    ctx.drawRoundedRect(cr, 12.0f, Theme::withAlpha(winColor(), 60), winColor(), 3.4f);
+                }
+
                 if (cell.state == CellState::Occupied && !cell.displayText.empty()) {
                     Gdiplus::Color col = (cell.ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
                     ctx.drawText(Theme::toWide(cell.displayText), cr, col, symSize, true);
@@ -111,6 +116,39 @@ public:
             return m;
         }
         return std::nullopt;
+    }
+
+    long long hoverKey() const override {
+        return static_cast<long long>(hoverRow_ + 1) * 1000 + (hoverCol_ + 1);
+    }
+
+    // Hand cursor over empty cells of the pyramid only.
+    bool wantsHandCursor(int mx, int my, const Rect& bounds, const BoardSnapshot& state,
+                         const std::vector<std::string>&, bool isHumanTurn,
+                         int /*currentPlayerIndex*/) const override {
+        if (!isHumanTurn || state.rows != 3 || state.cols != 5) return false;
+
+        int cellSize = (std::min)(bounds.width / 5, bounds.height / 3);
+        if (cellSize <= 0) return false;
+
+        int startY  = bounds.y + (bounds.height - cellSize * 3) / 2;
+        int centerX = bounds.x + bounds.width / 2;
+
+        for (int r = 0; r < 3; ++r) {
+            int rowStartCol = 2 - r;
+            int rowEndCol   = 2 + r;
+            int rowCols     = rowEndCol - rowStartCol + 1;
+            int rowStartX   = centerX - (rowCols * cellSize) / 2;
+
+            for (int c = rowStartCol; c <= rowEndCol; ++c) {
+                int localIdx = c - rowStartCol;
+                Rect cr{ rowStartX + localIdx * cellSize, startY + r * cellSize, cellSize, cellSize };
+                if (cr.contains(mx, my)) {
+                    return state.cells[r][c].state == CellState::Empty;
+                }
+            }
+        }
+        return false;
     }
 
     void clearSelection() override { hoverRow_ = hoverCol_ = -1; }

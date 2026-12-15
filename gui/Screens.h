@@ -1,37 +1,61 @@
 #pragma once
 #include "RenderContext.h"
 #include "Theme.h"
+#include "Sound.h"
+#include "WinLine.h"
 #include "registry/GameRegistry.h"
 #include "renderers/IBoardRenderer.h"
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <vector>
 #include <memory>
 
+// Every handleEvent() below returns true when something changed that needs a repaint.
+// For mouse moves that is only the case when the hover target really changed.
+
 class GameHubScreen {
 public:
     std::function<void(const GameDescriptor&)> onSelectGame;
 
-    void handleEvent(const UIEvent& ev, int winW, int /*winH*/) {
+    bool handleEvent(const UIEvent& ev, int winW, int /*winH*/) {
         const auto& games = GameRegistry::instance().getAllGames();
         auto rects = computeCardRects(winW, static_cast<int>(games.size()));
 
         if (ev.type == UIEvent::Type::MouseMove) {
-            hoveredIndex_ = -1;
+            int newHover = -1;
             for (size_t i = 0; i < rects.size(); ++i) {
                 if (rects[i].contains(static_cast<int>(ev.mouseX), static_cast<int>(ev.mouseY))) {
-                    hoveredIndex_ = static_cast<int>(i);
+                    newHover = static_cast<int>(i);
                     break;
                 }
             }
+            bool changed = (newHover != hoveredIndex_);
+            hoveredIndex_ = newHover;
+            return changed;
         } else if (ev.type == UIEvent::Type::MouseClick) {
             for (size_t i = 0; i < rects.size(); ++i) {
                 if (rects[i].contains(static_cast<int>(ev.mouseX), static_cast<int>(ev.mouseY))) {
-                    if (games[i].isAvailable && onSelectGame) onSelectGame(games[i]);
+                    if (games[i].isAvailable && onSelectGame) {
+                        SoundManager::play(Sfx::Click);
+                        onSelectGame(games[i]);
+                    }
                     break;
                 }
             }
+            return true;
         }
+        return false;
+    }
+
+    // Hand cursor over a game card that can be opened.
+    bool wantsHandCursor(int mx, int my, int winW, int /*winH*/) const {
+        const auto& games = GameRegistry::instance().getAllGames();
+        auto rects = computeCardRects(winW, static_cast<int>(games.size()));
+        for (size_t i = 0; i < rects.size(); ++i) {
+            if (rects[i].contains(mx, my)) return games[i].isAvailable;
+        }
+        return false;
     }
 
     void render(RenderContext& ctx) {
@@ -76,9 +100,20 @@ private:
         int cardW = (winW - margin * 2 - gap * (cols - 1)) / cols;
         int cardH = 108, startY = 100;
         for (int i = 0; i < count; ++i) {
+            int row = i / cols;
+            int col = i % cols;
+
+            // Full rows keep the normal margin. A short last row is centred.
+            int inRow = (std::min)(cols, count - row * cols);
+            int rowX = margin;
+            if (inRow < cols) {
+                int rowW = inRow * cardW + (inRow - 1) * gap;
+                rowX = (winW - rowW) / 2;
+            }
+
             rects.push_back({
-                margin + (i % cols) * (cardW + gap),
-                startY + (i / cols) * (cardH + gap),
+                rowX + col * (cardW + gap),
+                startY + row * (cardH + gap),
                 cardW, cardH
             });
         }
@@ -103,8 +138,8 @@ public:
         hoveredBtn_ = 0;
     }
 
-    void handleEvent(const UIEvent& ev, int winW, int winH) {
-        if (!game_) return;
+    bool handleEvent(const UIEvent& ev, int winW, int winH) {
+        if (!game_) return false;
         Rect m = getModalRect(winW, winH);
         Rect p1Name   { m.x + 30,  m.y + 118, 220, 38 };
         Rect p1Type   { m.x + 266, m.y + 118, 174, 38 };
@@ -115,25 +150,35 @@ public:
 
         if (ev.type == UIEvent::Type::MouseMove) {
             int mx = static_cast<int>(ev.mouseX), my = static_cast<int>(ev.mouseY);
-            hoveredBtn_ = 0;
-            if (p1Type.contains(mx, my)) hoveredBtn_ = 1;
-            else if (p2Type.contains(mx, my)) hoveredBtn_ = 2;
-            else if (cancelBtn.contains(mx, my)) hoveredBtn_ = 3;
-            else if (startBtn.contains(mx, my)) hoveredBtn_ = 4;
-            return;
+            int newHover = 0;
+            if (p1Type.contains(mx, my)) newHover = 1;
+            else if (p2Type.contains(mx, my)) newHover = 2;
+            else if (cancelBtn.contains(mx, my)) newHover = 3;
+            else if (startBtn.contains(mx, my)) newHover = 4;
+            bool changed = (newHover != hoveredBtn_);
+            hoveredBtn_ = newHover;
+            return changed;
         }
 
         if (ev.type == UIEvent::Type::MouseClick) {
             int mx = static_cast<int>(ev.mouseX), my = static_cast<int>(ev.mouseY);
             if (p1Name.contains(mx, my)) activeField_ = 0;
             else if (p2Name.contains(mx, my)) activeField_ = 1;
-            else if (p1Type.contains(mx, my)) p1_.typeIndex = (p1_.typeIndex + 1) % 3;
-            else if (p2Type.contains(mx, my)) p2_.typeIndex = (p2_.typeIndex + 1) % 3;
+            else if (p1Type.contains(mx, my)) {
+                SoundManager::play(Sfx::Click);
+                p1_.typeIndex = (p1_.typeIndex + 1) % 3;
+            }
+            else if (p2Type.contains(mx, my)) {
+                SoundManager::play(Sfx::Click);
+                p2_.typeIndex = (p2_.typeIndex + 1) % 3;
+            }
             else if (startBtn.contains(mx, my) && onStart) {
+                SoundManager::play(Sfx::Click);
                 p1_.name = Theme::toUtf8(p1NameW_);
                 p2_.name = Theme::toUtf8(p2NameW_);
                 onStart(*game_, p1_, p2_);
             } else if (cancelBtn.contains(mx, my) && onCancel) {
+                SoundManager::play(Sfx::Click);
                 onCancel();
             }
         } else if (ev.type == UIEvent::Type::KeyPress) {
@@ -141,15 +186,30 @@ public:
             if (ev.keyChar == L'\b') {
                 if (!target.empty()) target.pop_back();
             } else if (ev.keyChar == L'\r' && onStart) {
+                SoundManager::play(Sfx::Click);
                 p1_.name = Theme::toUtf8(p1NameW_);
                 p2_.name = Theme::toUtf8(p2NameW_);
                 onStart(*game_, p1_, p2_);
             } else if (ev.keyChar == 27 && onCancel) {
+                SoundManager::play(Sfx::Click);
                 onCancel();
             } else if (ev.keyChar >= 32 && ev.keyChar != 127 && target.size() < 18) {
                 target.push_back(ev.keyChar);
             }
         }
+        return true;
+    }
+
+    // Hand cursor over the player-type buttons, Cancel and Start Game.
+    bool wantsHandCursor(int mx, int my, int winW, int winH) const {
+        if (!game_) return false;
+        Rect m = getModalRect(winW, winH);
+        Rect p1Type   { m.x + 266, m.y + 118, 174, 38 };
+        Rect p2Type   { m.x + 266, m.y + 198, 174, 38 };
+        Rect cancelBtn{ m.x + 30,  m.y + 298, 190, 44 };
+        Rect startBtn { m.x + 250, m.y + 298, 190, 44 };
+        return p1Type.contains(mx, my) || p2Type.contains(mx, my) ||
+               cancelBtn.contains(mx, my) || startBtn.contains(mx, my);
     }
 
     void render(RenderContext& ctx) {
@@ -260,76 +320,121 @@ public:
             bool moved = adapter_->stepAI();
             if (moved) {
                 updateLastMove(before, adapter_->getBoardState());
-                checkAndRecordOutcome();
+                // checkAndRecordOutcome plays the win/draw sound when the round just ended.
+                if (!checkAndRecordOutcome()) SoundManager::play(Sfx::Move);
                 needRepaint = true;
             }
         }
         return needRepaint;
     }
 
-    void handleEvent(const UIEvent& ev, int winW, int winH) {
-        if (!adapter_ || !renderer_) return;
+    bool handleEvent(const UIEvent& ev, int winW, int winH) {
+        if (!adapter_ || !renderer_) return false;
 
-        Rect backBtn         { 24,          18, 104, 38 };
-        Rect changePlayersBtn{ winW - 294,  18, 150, 38 };
-        Rect restartBtn      { winW - 134,  18, 110, 38 };
+        if (ev.type == UIEvent::Type::MouseMove) return handleMouseMove(ev, winW, winH);
 
-        if (ev.type == UIEvent::Type::MouseMove) {
+        bool ended = (adapter_->getOutcome() != GameOutcome::Ongoing);
+
+        if (ev.type == UIEvent::Type::MouseClick) {
             int mx = static_cast<int>(ev.mouseX), my = static_cast<int>(ev.mouseY);
-            hoveredTopBtn_ = 0;
-            if (backBtn.contains(mx, my)) hoveredTopBtn_ = 1;
-            else if (changePlayersBtn.contains(mx, my)) hoveredTopBtn_ = 2;
-            else if (restartBtn.contains(mx, my)) hoveredTopBtn_ = 3;
-        } else if (ev.type == UIEvent::Type::MouseClick) {
-            int mx = static_cast<int>(ev.mouseX), my = static_cast<int>(ev.mouseY);
-            if (backBtn.contains(mx, my) && onBackToHub) { onBackToHub(); return; }
-            if (changePlayersBtn.contains(mx, my) && currentGame_ && onChangePlayers) {
-                onChangePlayers(*currentGame_);
-                return;
+            if (backBtnRect().contains(mx, my) && onBackToHub) {
+                SoundManager::play(Sfx::Click);
+                onBackToHub();
+                return true;
             }
-            if (restartBtn.contains(mx, my)) {
-                adapter_->reset();
-                renderer_->clearSelection();
-                roundRecorded_ = false;
-                lastMove_.reset();
-                toastMsg_.clear();
-                return;
+            if (changePlayersRect(winW).contains(mx, my) && currentGame_ && onChangePlayers) {
+                SoundManager::play(Sfx::Click);
+                onChangePlayers(*currentGame_);
+                return true;
+            }
+            if (restartRect(winW).contains(mx, my)) {
+                SoundManager::play(Sfx::Click);
+                restartRound();
+                return true;
+            }
+            if (muteRect(winW).contains(mx, my)) {
+                SoundManager::toggleMute();
+                if (!SoundManager::isMuted()) SoundManager::play(Sfx::Click);
+                return true;
+            }
+            if (ended && playAgainRect(bannerRect(winW, winH)).contains(mx, my)) {
+                SoundManager::play(Sfx::Click);
+                restartRound();
+                return true;
             }
         }
 
-        if (adapter_->getOutcome() != GameOutcome::Ongoing) return;
+        if (ended) return true;
 
         bool human = isHumanTurn();
         int curPlayerIdx = adapter_->getCurrentPlayerIndex();
         auto payloads = human ? adapter_->getAvailablePayloads() : std::vector<std::string>{};
         std::string feedback;
         BoardSnapshot before = adapter_->getBoardState();
+        auto selBefore = renderer_->getSelectedCell();
 
         auto move = renderer_->handleInput(ev, getBoardBounds(winW, winH), before, payloads, human, curPlayerIdx, &feedback);
+
+        bool rejected = false;
         if (!feedback.empty()) {
             showToast(feedback);
+            rejected = true;
         }
         if (move.has_value()) {
             if (adapter_->submitMove(*move)) {
                 toastMsg_.clear();
                 updateLastMove(before, adapter_->getBoardState());
-                checkAndRecordOutcome();
-            } else {
-                showToast("Invalid move!");
+                // checkAndRecordOutcome plays the win/draw sound when the round just ended.
+                if (!checkAndRecordOutcome()) SoundManager::play(Sfx::Move);
+                return true;
             }
+            showToast("Invalid move!");
+            rejected = true;
         }
+
+        if (rejected) {
+            // A rejected move must not leave the last-move highlight on a stale cell.
+            lastMove_.reset();
+            SoundManager::play(Sfx::Reject);
+        } else {
+            auto selAfter = renderer_->getSelectedCell();
+            if (selAfter.has_value() && selAfter != selBefore) SoundManager::play(Sfx::Select);
+        }
+        return true;
+    }
+
+    // Hand cursor over the top-bar buttons, the Play Again button and playable cells.
+    bool wantsHandCursor(int mx, int my, int winW, int winH) const {
+        if (!adapter_ || !renderer_) return false;
+
+        if (backBtnRect().contains(mx, my) || changePlayersRect(winW).contains(mx, my) ||
+            restartRect(winW).contains(mx, my) || muteRect(winW).contains(mx, my)) {
+            return true;
+        }
+
+        if (adapter_->getOutcome() != GameOutcome::Ongoing) {
+            return playAgainRect(bannerRect(winW, winH)).contains(mx, my);
+        }
+        if (!isHumanTurn()) return false;
+
+        auto payloads = adapter_->getAvailablePayloads();
+        return renderer_->wantsHandCursor(mx, my, getBoardBounds(winW, winH),
+                                          adapter_->getBoardState(), payloads,
+                                          true, adapter_->getCurrentPlayerIndex());
     }
 
     void render(RenderContext& ctx) {
         if (!adapter_ || !renderer_) return;
 
-        // Top Bar: Hub | Title | Change Players | Restart
+        // Top Bar: Hub | Title | Sound | Change Players | Restart
         ctx.drawRoundedRect({ 24, 18, 104, 38 }, 9.0f,
                             hoveredTopBtn_ == 1 ? Theme::SurfaceHover : Theme::Surface,
                             hoveredTopBtn_ == 1 ? Theme::Accent : Theme::Border, 1.3f);
         ctx.drawText(L"<- Hub", { 24, 18, 104, 38 }, Theme::TextPrimary, 14.5f, true);
 
-        ctx.drawText(Theme::toWide(gameTitle_), { 138, 18, ctx.width() - 444, 38 }, Theme::TextPrimary, 23.0f, true);
+        ctx.drawText(Theme::toWide(gameTitle_), { 138, 18, ctx.width() - 496, 38 }, Theme::TextPrimary, 23.0f, true);
+
+        drawMuteButton(ctx, muteRect(ctx.width()), hoveredTopBtn_ == 4);
 
         ctx.drawRoundedRect({ ctx.width() - 294, 18, 150, 38 }, 9.0f,
                             hoveredTopBtn_ == 2 ? Theme::Accent : Theme::SurfaceHover,
@@ -379,12 +484,20 @@ public:
         renderer_->render(ctx, getBoardBounds(ctx.width(), ctx.height()),
                           adapter_->getBoardState(), hints, payloads, human, curPlayerIdx, lastMove_);
 
-        // End-of-round Banner OR Toast Notification
+        // End-of-round Banner (with Play Again) OR Toast Notification
         if (!ongoing) {
-            Rect banner{ ctx.width() / 2 - 225, ctx.height() - 68, 450, 48 };
+            Rect banner = bannerRect(ctx.width(), ctx.height());
+            Rect playAgain = playAgainRect(banner);
+            Rect textArea{ banner.x + 16, banner.y, playAgain.x - 12 - (banner.x + 16), banner.height };
+
             ctx.drawShadow(banner, 14.0f, 4, 110);
             ctx.drawRoundedRectGradient(banner, 14.0f, Theme::Accent, Theme::AccentDark, Theme::TextPrimary, 2.0f);
-            ctx.drawText(Theme::toWide(adapter_->getStatusMessage()), banner, Theme::TextPrimary, 20.0f, true);
+            ctx.drawText(Theme::toWide(adapter_->getStatusMessage()), textArea, Theme::TextPrimary, 20.0f, true);
+
+            ctx.drawRoundedRect(playAgain, 9.0f,
+                                hoveredTopBtn_ == 5 ? Gdiplus::Color(255, 226, 232, 240) : Theme::TextPrimary,
+                                Theme::AccentDark, 1.4f);
+            ctx.drawText(L"Play Again", playAgain, Theme::AccentDark, 15.0f, true);
         } else if (!toastMsg_.empty() && (GetTickCount() - toastStartTime_) < 2000u) {
             Rect toast{ ctx.width() / 2 - 195, ctx.height() - 56, 390, 38 };
             ctx.drawShadow(toast, 10.0f, 3, 80);
@@ -394,12 +507,91 @@ public:
     }
 
 private:
+    // ---- Layout helpers (shared by drawing, clicking and the hand cursor) ----
+    static Rect backBtnRect()                 { return { 24, 18, 104, 38 }; }
+    static Rect changePlayersRect(int winW)   { return { winW - 294, 18, 150, 38 }; }
+    static Rect restartRect(int winW)         { return { winW - 134, 18, 110, 38 }; }
+    static Rect muteRect(int winW)            { return { winW - 346, 18, 44, 38 }; }
+    static Rect bannerRect(int winW, int winH){ return { winW / 2 - 300, winH - 68, 600, 48 }; }
+    static Rect playAgainRect(const Rect& banner) {
+        return { banner.x + banner.width - 164, banner.y + 7, 150, 34 };
+    }
+
+    // Mouse move: update the hover state and report whether anything changed.
+    bool handleMouseMove(const UIEvent& ev, int winW, int winH) {
+        int mx = static_cast<int>(ev.mouseX), my = static_cast<int>(ev.mouseY);
+        int prevTopHover = hoveredTopBtn_;
+        long long prevBoardHover = renderer_->hoverKey();
+
+        bool ended = (adapter_->getOutcome() != GameOutcome::Ongoing);
+
+        hoveredTopBtn_ = 0;
+        if (backBtnRect().contains(mx, my)) hoveredTopBtn_ = 1;
+        else if (changePlayersRect(winW).contains(mx, my)) hoveredTopBtn_ = 2;
+        else if (restartRect(winW).contains(mx, my)) hoveredTopBtn_ = 3;
+        else if (muteRect(winW).contains(mx, my)) hoveredTopBtn_ = 4;
+        else if (ended && playAgainRect(bannerRect(winW, winH)).contains(mx, my)) hoveredTopBtn_ = 5;
+
+        if (!ended) {
+            bool human = isHumanTurn();
+            int curPlayerIdx = adapter_->getCurrentPlayerIndex();
+            auto payloads = human ? adapter_->getAvailablePayloads() : std::vector<std::string>{};
+            std::string feedback;
+            BoardSnapshot state = adapter_->getBoardState();
+            renderer_->handleInput(ev, getBoardBounds(winW, winH), state, payloads, human, curPlayerIdx, &feedback);
+        }
+
+        return hoveredTopBtn_ != prevTopHover || renderer_->hoverKey() != prevBoardHover;
+    }
+
+    // Restart and Play Again do exactly the same thing. The session scoreboard is kept.
+    void restartRound() {
+        adapter_->reset();
+        renderer_->clearSelection();
+        renderer_->clearWinningCells();
+        roundRecorded_ = false;
+        lastMove_.reset();
+        toastMsg_.clear();
+    }
+
+    // Speaker icon: waves when sound is on, a red cross when it is muted.
+    void drawMuteButton(RenderContext& ctx, const Rect& r, bool hovered) {
+        ctx.drawRoundedRect(r, 9.0f,
+                            hovered ? Theme::SurfaceHover : Theme::Surface,
+                            hovered ? Theme::Accent : Theme::Border, 1.3f);
+
+        bool muted = SoundManager::isMuted();
+        float cx = static_cast<float>(r.x + 15);
+        float cy = static_cast<float>(r.y + r.height / 2);
+        Gdiplus::Color ink = muted ? Theme::TextSecondary : Theme::TextPrimary;
+
+        Gdiplus::PointF speaker[6] = {
+            Gdiplus::PointF(cx - 8.0f, cy - 4.0f),
+            Gdiplus::PointF(cx - 3.0f, cy - 4.0f),
+            Gdiplus::PointF(cx + 3.0f, cy - 9.0f),
+            Gdiplus::PointF(cx + 3.0f, cy + 9.0f),
+            Gdiplus::PointF(cx - 3.0f, cy + 4.0f),
+            Gdiplus::PointF(cx - 8.0f, cy + 4.0f)
+        };
+        ctx.drawPolygon(speaker, 6, ink, Gdiplus::Color(0, 0, 0, 0), 0.0f);
+
+        if (muted) {
+            ctx.drawLine(cx + 8.0f,  cy - 5.0f, cx + 16.0f, cy + 5.0f, Theme::Player2, 2.2f);
+            ctx.drawLine(cx + 16.0f, cy - 5.0f, cx + 8.0f,  cy + 5.0f, Theme::Player2, 2.2f);
+        } else {
+            ctx.drawArc(cx + 3.0f, cy, 7.0f,  -45.0f, 90.0f, ink, 1.8f);
+            ctx.drawArc(cx + 3.0f, cy, 12.0f, -45.0f, 90.0f, ink, 1.8f);
+        }
+    }
+
     void showToast(const std::string& msg) {
         toastMsg_ = msg;
         toastStartTime_ = GetTickCount();
     }
 
-    void checkAndRecordOutcome() {
+    // Records the result in the scoreboard the first time a round ends.
+    // Returns true when the round has just ended (and plays the win/draw sound).
+    bool checkAndRecordOutcome() {
         auto out = adapter_->getOutcome();
         if (out != GameOutcome::Ongoing && !roundRecorded_) {
             roundRecorded_ = true;
@@ -407,6 +599,24 @@ private:
             else if (out == GameOutcome::Player2Win) ++p2Wins_;
             else if (out == GameOutcome::Draw) ++draws_;
             if (renderer_) renderer_->clearSelection();
+
+            showWinningLine(out);
+            SoundManager::play(out == GameOutcome::Draw ? Sfx::Draw : Sfx::Win);
+            return true;
+        }
+        return false;
+    }
+
+    // Shades the cells that formed the win, in the winner's colour. Games with no
+    // single winning line (SUS, Misere, Memory) simply show nothing.
+    void showWinningLine(GameOutcome out) {
+        if (!renderer_ || !currentGame_) return;
+        if (out != GameOutcome::Player1Win && out != GameOutcome::Player2Win) return;
+
+        int winner = (out == GameOutcome::Player1Win) ? 0 : 1;
+        auto cells = WinLine::find(currentGame_->id, adapter_->getBoardState(), winner);
+        if (!cells.empty()) {
+            renderer_->setWinningCells(cells, winner == 0 ? Theme::Player1 : Theme::Player2);
         }
     }
 
@@ -446,5 +656,5 @@ private:
     std::optional<std::pair<int, int>> lastMove_;
     std::string toastMsg_;
     DWORD toastStartTime_ = 0;
-    int hoveredTopBtn_ = 0;
+    int hoveredTopBtn_ = 0;   // 1 Hub, 2 Change Players, 3 Restart, 4 Sound, 5 Play Again
 };

@@ -43,6 +43,11 @@ public:
                     ctx.drawRoundedRectGradient(cr, 12.0f, isHov ? Theme::SurfaceHover : Theme::SurfaceTop, Theme::Surface, border, borderW);
                 }
 
+                // Winning line: tint + outline in the winner's colour.
+                if (isWinCell(r, c)) {
+                    ctx.drawRoundedRect(cr, 12.0f, Theme::withAlpha(winColor(), 60), winColor(), 3.4f);
+                }
+
                 if (state.cells[r][c].state == CellState::Occupied) {
                     Gdiplus::Color col = (state.cells[r][c].ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
                     ctx.drawText(Theme::toWide(state.cells[r][c].displayText), cr, col, symSize, true);
@@ -104,6 +109,14 @@ public:
             return std::nullopt;
         }
 
+        // An occupied cell that is not one of your own pieces: same specific message
+        // as the other renderers (the selection still ends, as it did before).
+        if (state.cells[row][col].state == CellState::Occupied) {
+            selPos_.reset();
+            if (feedbackOut) *feedbackOut = "Cell is already occupied!";
+            return std::nullopt;
+        }
+
         MoveInput m;
         m.sourcePos = selPos_;
         m.targetRow = row;
@@ -113,6 +126,32 @@ public:
     }
 
     std::optional<std::pair<int, int>> getSelectedCell() const override { return selPos_; }
+
+    long long hoverKey() const override {
+        return static_cast<long long>(hoverRow_ + 1) * 1000 + (hoverCol_ + 1);
+    }
+
+    // Hand cursor over your own pieces, and (once a piece is selected) over empty cells.
+    bool wantsHandCursor(int mx, int my, const Rect& bounds, const BoardSnapshot& state,
+                         const std::vector<std::string>&, bool isHumanTurn,
+                         int currentPlayerIndex) const override {
+        if (!isHumanTurn || state.rows <= 0 || state.cols <= 0) return false;
+
+        int cellSize = (std::min)(bounds.width / state.cols, bounds.height / state.rows);
+        if (cellSize <= 0) return false;
+
+        int startX = bounds.x + (bounds.width - cellSize * state.cols) / 2;
+        int startY = bounds.y + (bounds.height - cellSize * state.rows) / 2;
+        if (mx < startX || my < startY) return false;
+
+        int col = (mx - startX) / cellSize;
+        int row = (my - startY) / cellSize;
+        if (row >= state.rows || col >= state.cols) return false;
+
+        const CellView& cv = state.cells[row][col];
+        if (cv.state == CellState::Occupied && cv.ownerIndex == currentPlayerIndex) return true;
+        return selPos_.has_value() && cv.state == CellState::Empty;
+    }
 
     void clearSelection() override {
         selPos_.reset();

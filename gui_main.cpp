@@ -6,6 +6,7 @@
 #include "gui/Theme.h"
 #include "gui/RenderContext.h"
 #include "gui/Screens.h"
+#include "gui/Sound.h"
 #include "gui/registry/GameRegistry.h"
 
 #include "SUS.h"
@@ -141,12 +142,33 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             ev.keyChar = static_cast<wchar_t>(wParam);
         }
 
-        if (g_app->showSetup) g_app->setup.handleEvent(ev, w, h);
-        else if (g_app->view == ActiveView::Hub) g_app->hub.handleEvent(ev, w, h);
-        else g_app->arena.handleEvent(ev, w, h);
+        // Each screen returns true only when something visible changed. A mouse move
+        // that does not change the hover target therefore costs no repaint at all.
+        bool needsRepaint;
+        if (g_app->showSetup) needsRepaint = g_app->setup.handleEvent(ev, w, h);
+        else if (g_app->view == ActiveView::Hub) needsRepaint = g_app->hub.handleEvent(ev, w, h);
+        else needsRepaint = g_app->arena.handleEvent(ev, w, h);
 
-        InvalidateRect(hwnd, nullptr, FALSE);
+        if (needsRepaint) InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
+    }
+
+    case WM_SETCURSOR: {
+        // Only decide the cursor inside the client area; borders keep the system cursor.
+        if (g_app && LOWORD(lParam) == HTCLIENT) {
+            POINT pt;
+            GetCursorPos(&pt);
+            ScreenToClient(hwnd, &pt);
+
+            bool hand;
+            if (g_app->showSetup) hand = g_app->setup.wantsHandCursor(pt.x, pt.y, w, h);
+            else if (g_app->view == ActiveView::Hub) hand = g_app->hub.wantsHandCursor(pt.x, pt.y, w, h);
+            else hand = g_app->arena.wantsHandCursor(pt.x, pt.y, w, h);
+
+            SetCursor(LoadCursor(nullptr, hand ? IDC_HAND : IDC_ARROW));
+            return TRUE;
+        }
+        break;
     }
 
     case WM_PAINT: {
@@ -194,6 +216,9 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*lpCmd*/, int nC
     ULONG_PTR gdiplusToken = 0;
     Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr);
 
+    // Build the six sound effects in memory once (no files needed).
+    SoundManager::init();
+
     {
         registerAllGames();
 
@@ -240,6 +265,9 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*lpCmd*/, int nC
 
         g_app = nullptr;
     }
+
+    // Cached GDI+ fonts must be destroyed before GDI+ itself is shut down.
+    FontCache::release();
 
     Gdiplus::GdiplusShutdown(gdiplusToken);
     return 0;

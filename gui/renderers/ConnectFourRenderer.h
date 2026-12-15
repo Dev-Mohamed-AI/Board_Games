@@ -61,6 +61,12 @@ public:
                     ctx.drawDisc(cx, cy, radius, fill,
                                  isLast ? Theme::Warning : Theme::withAlpha(Theme::Background, 140),
                                  isLast ? 3.0f : 1.5f);
+
+                    // Winning line: a ring in the winner's colour around each disc of the four.
+                    if (isWinCell(r, c)) {
+                        float ring = radius + (std::min)(5.0f, static_cast<float>(cellSize) * 0.08f);
+                        ctx.drawCircle(cx, cy, ring, Gdiplus::Color(0, 0, 0, 0), winColor(), 3.5f);
+                    }
                 } else {
                     ctx.drawCircle(cx, cy, radius, Theme::BackgroundDeep, Gdiplus::Color(255, 45, 65, 118), 1.5f);
                 }
@@ -104,6 +110,33 @@ public:
             return m;
         }
         return std::nullopt;
+    }
+
+    long long hoverKey() const override { return static_cast<long long>(hoverCol_ + 1); }
+
+    // Hand cursor over a column that still has room.
+    bool wantsHandCursor(int mx, int my, const Rect& bounds, const BoardSnapshot& state,
+                         const std::vector<std::string>&, bool isHumanTurn,
+                         int /*currentPlayerIndex*/) const override {
+        if (!isHumanTurn || state.rows <= 0 || state.cols <= 0) return false;
+
+        int previewBand = 34;
+        int availH = bounds.height - previewBand;
+        if (availH <= 0) return false;
+
+        int cellSize = (std::min)(bounds.width / state.cols, availH / state.rows);
+        if (cellSize <= 0) return false;
+
+        int boardW = cellSize * state.cols;
+        int boardH = cellSize * state.rows;
+        int startX = bounds.x + (bounds.width - boardW) / 2;
+        int startY = bounds.y + previewBand + (availH - boardH) / 2;
+
+        if (mx < startX) return false;
+        int col = (mx - startX) / cellSize;
+        bool inCols = (col >= 0 && col < state.cols &&
+                       my >= startY - previewBand && my <= startY + boardH);
+        return inCols && state.cells[0][col].state == CellState::Empty;
     }
 
     void clearSelection() override { hoverCol_ = -1; }

@@ -57,6 +57,11 @@ public:
                     ctx.drawRoundedRectGradient(cr, radius, Theme::SurfaceTop, Theme::Surface, border, borderW);
                 }
 
+                // Winning line: tint + outline in the winner's colour.
+                if (isWinCell(r, c)) {
+                    ctx.drawRoundedRect(cr, radius, Theme::withAlpha(winColor(), 60), winColor(), 3.4f);
+                }
+
                 if (cell.state == CellState::Occupied && !cell.displayText.empty()) {
                     Gdiplus::Color col = (cell.ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
                     ctx.drawText(Theme::toWide(cell.displayText), cr, col, symSize, true);
@@ -100,6 +105,29 @@ public:
             return m;
         }
         return std::nullopt;
+    }
+
+    long long hoverKey() const override {
+        return static_cast<long long>(hoverRow_ + 1) * 1000 + (hoverCol_ + 1);
+    }
+
+    // Hand cursor over empty playable cells only.
+    bool wantsHandCursor(int mx, int my, const Rect& bounds, const BoardSnapshot& state,
+                         const std::vector<std::string>&, bool isHumanTurn,
+                         int /*currentPlayerIndex*/) const override {
+        if (!isHumanTurn || state.rows <= 0 || state.cols <= 0) return false;
+
+        int cellSize = (std::min)(bounds.width / state.cols, bounds.height / state.rows);
+        if (cellSize <= 0) return false;
+
+        int startX = bounds.x + (bounds.width - cellSize * state.cols) / 2;
+        int startY = bounds.y + (bounds.height - cellSize * state.rows) / 2;
+        if (mx < startX || my < startY) return false;
+
+        int col = (mx - startX) / cellSize;
+        int row = (my - startY) / cellSize;
+        if (row >= state.rows || col >= state.cols) return false;
+        return state.cells[row][col].state == CellState::Empty;
     }
 
     void clearSelection() override { hoverRow_ = hoverCol_ = -1; }
