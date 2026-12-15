@@ -1,32 +1,36 @@
 #pragma once
 #include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
 #include <string>
 
 namespace Theme {
-    // Modern Dark Mode Palette
-    constexpr COLORREF Background   = RGB(15, 23, 42);   // #0F172A
-    constexpr COLORREF Surface      = RGB(30, 41, 59);   // #1E293B
-    constexpr COLORREF SurfaceHover = RGB(51, 65, 85);   // #334155
-    constexpr COLORREF Border       = RGB(71, 85, 105);  // #475569
+    // Modern Dark Mode Palette (GDI+ ARGB)
+    inline const Gdiplus::Color Background    (255, 15,  23,  42);  // #0F172A
+    inline const Gdiplus::Color BackgroundDeep(255, 10,  15,  30);  // #0A0F1E
+    inline const Gdiplus::Color Surface       (255, 30,  41,  59);  // #1E293B
+    inline const Gdiplus::Color SurfaceTop    (255, 36,  49,  70);  // Subtle card highlight
+    inline const Gdiplus::Color SurfaceHover  (255, 51,  65,  85);  // #334155
+    inline const Gdiplus::Color Border        (255, 71,  85,  105); // #475569
+    inline const Gdiplus::Color BorderSubtle  (160, 71,  85,  105);
 
     // Text Colors
-    constexpr COLORREF TextPrimary   = RGB(248, 250, 252); // #F8FAFC
-    constexpr COLORREF TextSecondary = RGB(148, 163, 184); // #94A3B8
-    constexpr COLORREF Warning       = RGB(250, 204, 21);  // Amber #FACC15
+    inline const Gdiplus::Color TextPrimary   (255, 248, 250, 252); // #F8FAFC
+    inline const Gdiplus::Color TextSecondary (255, 148, 163, 184); // #94A3B8
+    inline const Gdiplus::Color Warning       (255, 250, 204, 21);  // Amber #FACC15
+    inline const Gdiplus::Color WarningBg     (235, 55,  42,  18);
 
     // Player & Accent Colors
-    constexpr COLORREF Player1      = RGB(56, 189, 248);  // Sky Blue #38BDF8
-    constexpr COLORREF Player2      = RGB(251, 113, 133); // Coral Pink #FB7185
-    constexpr COLORREF Accent       = RGB(99, 102, 241);  // Indigo #6366F1
-    constexpr COLORREF LegalMove    = RGB(34, 197, 94);   // Green #22C55E
-    constexpr COLORREF BlockedCell  = RGB(15, 23, 42);    // Dark for obstacles
+    inline const Gdiplus::Color Player1       (255, 56,  189, 248); // Sky Blue #38BDF8
+    inline const Gdiplus::Color Player2       (255, 251, 113, 133); // Coral Pink #FB7185
+    inline const Gdiplus::Color Accent        (255, 99,  102, 241); // Indigo #6366F1
+    inline const Gdiplus::Color AccentDark    (255, 79,  70,  229); // Deep Indigo
+    inline const Gdiplus::Color LegalMove     (255, 34,  197, 94);  // Green #22C55E
+    inline const Gdiplus::Color BlockedCell   (255, 15,  23,  42);  // Dark for obstacles
+    inline const Gdiplus::Color ModalScrim    (175, 8,   12,  24);  // Dimmed overlay
 
-    inline HFONT createFont(int height, int weight = FW_NORMAL) {
-        return CreateFontW(
-            height, 0, 0, 0, weight, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"
-        );
+    inline Gdiplus::Color withAlpha(const Gdiplus::Color& c, BYTE alpha) {
+        return Gdiplus::Color(alpha, c.GetR(), c.GetG(), c.GetB());
     }
 
     inline std::wstring toWide(const std::string& s) {

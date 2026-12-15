@@ -55,7 +55,7 @@ public:
                 if (ch != ' ') {
                     snap.cells[r][c].state = CellState::Occupied;
                     snap.cells[r][c].displayText = std::string(1, ch);
-                    snap.cells[r][c].ownerIndex = 0;
+                    snap.cells[r][c].ownerIndex = -1;
                 }
             }
         }

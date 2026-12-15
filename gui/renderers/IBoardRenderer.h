@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 #include <string>
+#include <utility>
 
 struct UIEvent {
     enum class Type { None, MouseMove, MouseClick, KeyPress };
@@ -22,15 +23,18 @@ public:
                         const BoardSnapshot& state,
                         const std::vector<LegalMoveHint>& legalHints,
                         const std::vector<std::string>& availablePayloads,
-                        bool isHumanTurn) = 0;
+                        bool isHumanTurn,
+                        int currentPlayerIndex,
+                        std::optional<std::pair<int, int>> lastMove) = 0;
 
     virtual std::optional<MoveInput> handleInput(const UIEvent& event,
                                                  const Rect& bounds,
                                                  const BoardSnapshot& state,
                                                  const std::vector<std::string>& availablePayloads,
-                                                 bool isHumanTurn) = 0;
+                                                 bool isHumanTurn,
+                                                 int currentPlayerIndex,
+                                                 std::string* feedbackOut = nullptr) = 0;
 
-    // Allows GameArenaScreen to query selected cell for legal move hints (e.g., FourXFour)
     virtual std::optional<std::pair<int, int>> getSelectedCell() const {
         return std::nullopt;
     }

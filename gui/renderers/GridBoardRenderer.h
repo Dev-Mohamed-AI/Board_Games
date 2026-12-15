@@ -5,55 +5,76 @@
 
 class GridBoardRenderer : public IBoardRenderer {
 public:
-    GridBoardRenderer() { symbolFont_ = Theme::createFont(38, FW_BOLD); }
-    ~GridBoardRenderer() override { if (symbolFont_) DeleteObject(symbolFont_); }
-
     void render(RenderContext& ctx, const Rect& bounds, const BoardSnapshot& state,
-                const std::vector<LegalMoveHint>&, const std::vector<std::string>&, bool isHumanTurn) override {
-        if (state.rows == 0 || state.cols == 0) return;
+                const std::vector<LegalMoveHint>&, const std::vector<std::string>&,
+                bool isHumanTurn, int /*currentPlayerIndex*/,
+                std::optional<std::pair<int, int>> lastMove) override {
+        if (state.rows <= 0 || state.cols <= 0) return;
 
-        int cellSize = std::min(bounds.width / state.cols, bounds.height / state.rows);
+        int cellSize = (std::min)(bounds.width / state.cols, bounds.height / state.rows);
+        if (cellSize <= 0) return;
+
         int startX = bounds.x + (bounds.width - cellSize * state.cols) / 2;
         int startY = bounds.y + (bounds.height - cellSize * state.rows) / 2;
-        int gap = (cellSize > 60) ? 8 : 4;
+        int gap = (cellSize > 60) ? 8 : 5;
+        float radius = (cellSize > 60) ? 12.0f : 8.0f;
+        float symSize = (std::max)(18.0f, static_cast<float>(cellSize) * 0.48f);
 
         for (int r = 0; r < state.rows; ++r) {
             for (int c = 0; c < state.cols; ++c) {
                 const CellView& cell = state.cells[r][c];
                 if (cell.state == CellState::Unplayable) continue;
 
-                Rect cr{ startX + c * cellSize + gap / 2, startY + r * cellSize + gap / 2, cellSize - gap, cellSize - gap };
+                Rect cr{
+                    startX + c * cellSize + gap / 2,
+                    startY + r * cellSize + gap / 2,
+                    cellSize - gap,
+                    cellSize - gap
+                };
                 bool hovered = isHumanTurn && (r == hoverRow_ && c == hoverCol_ && cell.state == CellState::Empty);
+                bool isLast  = lastMove.has_value() && lastMove->first == r && lastMove->second == c;
 
-                COLORREF bg = Theme::Surface;
-                COLORREF border = Theme::Border;
                 if (cell.state == CellState::Blocked) {
-                    bg = Theme::BlockedCell;
-                    border = RGB(51, 65, 85);
-                } else if (hovered) {
-                    bg = Theme::SurfaceHover;
-                    border = Theme::Accent;
+                    ctx.drawRoundedRect(cr, radius, Theme::BlockedCell, Gdiplus::Color(255, 51, 65, 85), 1.5f);
+                    ctx.drawText(L"#", cr, Theme::TextSecondary, symSize * 0.85f, true);
+                    continue;
                 }
 
-                ctx.drawRoundedRect(cr, 10, bg, border, hovered ? 2 : 1);
+                Gdiplus::Color border = Theme::Border;
+                float borderW = 1.2f;
+                if (hovered) {
+                    border = Theme::Accent;
+                    borderW = 2.2f;
+                } else if (isLast) {
+                    border = Theme::Warning;
+                    borderW = 2.4f;
+                }
+
+                ctx.drawShadow(cr, radius, 3, 60);
+                if (hovered) {
+                    ctx.drawRoundedRectGradient(cr, radius, Theme::SurfaceHover, Theme::Surface, border, borderW);
+                } else {
+                    ctx.drawRoundedRectGradient(cr, radius, Theme::SurfaceTop, Theme::Surface, border, borderW);
+                }
 
                 if (cell.state == CellState::Occupied && !cell.displayText.empty()) {
-                    COLORREF col = (cell.ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
-                    ctx.drawText(Theme::toWide(cell.displayText), cr, col, symbolFont_);
+                    Gdiplus::Color col = (cell.ownerIndex == 0) ? Theme::Player1 : Theme::Player2;
+                    ctx.drawText(Theme::toWide(cell.displayText), cr, col, symSize, true);
                 } else if (cell.state == CellState::Hidden) {
-                    ctx.drawText(L"?", cr, Theme::Accent, symbolFont_);
-                } else if (cell.state == CellState::Blocked) {
-                    ctx.drawText(L"#", cr, Theme::TextSecondary, symbolFont_);
+                    ctx.drawText(L"?", cr, Theme::Accent, symSize, true);
                 }
             }
         }
     }
 
     std::optional<MoveInput> handleInput(const UIEvent& ev, const Rect& bounds, const BoardSnapshot& state,
-                                         const std::vector<std::string>&, bool isHumanTurn) override {
-        if (!isHumanTurn || state.rows == 0 || state.cols == 0) return std::nullopt;
+                                         const std::vector<std::string>&, bool isHumanTurn,
+                                         int /*currentPlayerIndex*/, std::string* feedbackOut) override {
+        if (!isHumanTurn || state.rows <= 0 || state.cols <= 0) return std::nullopt;
 
-        int cellSize = std::min(bounds.width / state.cols, bounds.height / state.rows);
+        int cellSize = (std::min)(bounds.width / state.cols, bounds.height / state.rows);
+        if (cellSize <= 0) return std::nullopt;
+
         int startX = bounds.x + (bounds.width - cellSize * state.cols) / 2;
         int startY = bounds.y + (bounds.height - cellSize * state.rows) / 2;
 
@@ -69,6 +90,10 @@ public:
             return std::nullopt;
         }
         if (ev.type == UIEvent::Type::MouseClick && inGrid) {
+            if (state.cells[row][col].state != CellState::Empty) {
+                if (feedbackOut) *feedbackOut = "Cell is already occupied!";
+                return std::nullopt;
+            }
             MoveInput m;
             m.targetRow = row;
             m.targetCol = col;
@@ -80,6 +105,6 @@ public:
     void clearSelection() override { hoverRow_ = hoverCol_ = -1; }
 
 private:
-    HFONT symbolFont_ = nullptr;
-    int hoverRow_ = -1, hoverCol_ = -1;
+    int hoverRow_ = -1;
+    int hoverCol_ = -1;
 };

@@ -1,5 +1,8 @@
 #include <windows.h>
 #include <windowsx.h>
+#include <objidl.h>
+#include <gdiplus.h>
+
 #include "gui/Theme.h"
 #include "gui/RenderContext.h"
 #include "gui/Screens.h"
@@ -107,6 +110,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     int h = rc.bottom - rc.top;
 
     switch (msg) {
+    case WM_GETMINMAXINFO: {
+        auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
+        mmi->ptMinTrackSize.x = 840;
+        mmi->ptMinTrackSize.y = 640;
+        return 0;
+    }
+
     case WM_TIMER:
         if (g_app && !g_app->showSetup && g_app->view == ActiveView::Arena && g_app->arena.tickAI()) {
             InvalidateRect(hwnd, nullptr, FALSE);
@@ -142,24 +152,28 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hwnd, &ps);
-        HDC memDC = CreateCompatibleDC(hdc);
-        HBITMAP memBmp = CreateCompatibleBitmap(hdc, w, h);
-        HGDIOBJ oldBmp = SelectObject(memDC, memBmp);
+        if (w > 0 && h > 0) {
+            HDC memDC = CreateCompatibleDC(hdc);
+            HBITMAP memBmp = CreateCompatibleBitmap(hdc, w, h);
+            HGDIOBJ oldBmp = SelectObject(memDC, memBmp);
 
-        RenderContext ctx(memDC, w, h);
-        ctx.clear(Theme::Background);
+            {
+                RenderContext ctx(memDC, w, h);
+                ctx.clearGradient(Theme::Background, Theme::BackgroundDeep);
 
-        if (g_app) {
-            if (g_app->view == ActiveView::Hub) g_app->hub.render(ctx);
-            else g_app->arena.render(ctx);
+                if (g_app) {
+                    if (g_app->view == ActiveView::Hub) g_app->hub.render(ctx);
+                    else g_app->arena.render(ctx);
 
-            if (g_app->showSetup) g_app->setup.render(ctx);
+                    if (g_app->showSetup) g_app->setup.render(ctx);
+                }
+            }
+
+            BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+            SelectObject(memDC, oldBmp);
+            DeleteObject(memBmp);
+            DeleteDC(memDC);
         }
-
-        BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
-        SelectObject(memDC, oldBmp);
-        DeleteObject(memBmp);
-        DeleteDC(memDC);
         EndPaint(hwnd, &ps);
         return 0;
     }
@@ -175,48 +189,58 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nCmdShow) {
-    registerAllGames();
+int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*lpCmd*/, int nCmdShow) {
+    Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+    ULONG_PTR gdiplusToken = 0;
+    Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr);
 
-    AppState app;
-    g_app = &app;
+    {
+        registerAllGames();
 
-    app.hub.onSelectGame = [&](const GameDescriptor& g) {
-        app.setup.open(g);
-        app.showSetup = true;
-    };
-    app.setup.onCancel = [&]() { app.showSetup = false; };
-    app.setup.onStart = [&](const GameDescriptor& g, const PlayerSetupConfig& p1, const PlayerSetupConfig& p2) {
-        app.showSetup = false;
-        app.arena.start(g, p1, p2);
-        app.view = ActiveView::Arena;
-    };
-    app.arena.onBackToHub = [&]() { app.view = ActiveView::Hub; };
-    app.arena.onChangePlayers = [&](const GameDescriptor& g) {
-        app.setup.open(g);
-        app.showSetup = true;
-    };
+        AppState app;
+        g_app = &app;
 
-    WNDCLASSW wc{};
-    wc.lpfnWndProc = WndProc;
-    wc.hInstance = hInst;
-    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    wc.lpszClassName = L"FCAIBoardGamesPlatform";
-    RegisterClassW(&wc);
+        app.hub.onSelectGame = [&](const GameDescriptor& g) {
+            app.setup.open(g);
+            app.showSetup = true;
+        };
+        app.setup.onCancel = [&]() { app.showSetup = false; };
+        app.setup.onStart = [&](const GameDescriptor& g, const PlayerSetupConfig& p1, const PlayerSetupConfig& p2) {
+            app.showSetup = false;
+            app.arena.start(g, p1, p2);
+            app.view = ActiveView::Arena;
+        };
+        app.arena.onBackToHub = [&]() { app.view = ActiveView::Hub; };
+        app.arena.onChangePlayers = [&](const GameDescriptor& g) {
+            app.setup.open(g);
+            app.showSetup = true;
+        };
 
-    HWND hwnd = CreateWindowExW(
-        0, wc.lpszClassName, L"FCAI Board Games Platform",
-        WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1024, 740,
-        nullptr, nullptr, hInst, nullptr
-    );
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = WndProc;
+        wc.hInstance = hInst;
+        wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        wc.lpszClassName = L"FCAIBoardGamesPlatform";
+        RegisterClassW(&wc);
 
-    ShowWindow(hwnd, nCmdShow);
-    SetTimer(hwnd, 1, 350, nullptr);
+        HWND hwnd = CreateWindowExW(
+            0, wc.lpszClassName, L"FCAI Board Games Platform",
+            WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1040, 760,
+            nullptr, nullptr, hInst, nullptr
+        );
 
-    MSG msg;
-    while (GetMessageW(&msg, nullptr, 0, 0)) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
+        ShowWindow(hwnd, nCmdShow);
+        SetTimer(hwnd, 1, 350, nullptr);
+
+        MSG msg;
+        while (GetMessageW(&msg, nullptr, 0, 0)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+
+        g_app = nullptr;
     }
+
+    Gdiplus::GdiplusShutdown(gdiplusToken);
     return 0;
 }
