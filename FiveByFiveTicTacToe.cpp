@@ -102,7 +102,7 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> FiveByFiveConsoleUI::setup_pla
 std::optional<bgf::Move<char>> FiveByFiveConsoleUI::get_human_move(const bgf::Player<char>& player) {
     int row, col;
     std::cout << "\n" << player.get_name() << " [" << player.get_symbol()
-        << "] choose a cell (row col, from 0 to 4): ";
+        << "] Enter (row col, from 0 to 4): ";
 
     while (!(std::cin >> row >> col) || row < 0 || row > 4 || col < 0 || col > 4) {
          if (std::cin.eof() || std::cin.bad() ){

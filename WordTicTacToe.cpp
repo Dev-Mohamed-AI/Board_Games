@@ -89,7 +89,7 @@ std::optional<bgf::Move<char>> WordConsoleUI::get_human_move(const bgf::Player<c
     int row, col;
     char letter;
     std::cout << "\n" << player.get_name()
-        << ", enter row, column  from(0 to 2) and a capital letter: ";
+        << ", Enter row, column  from(0 to 2) and a capital letter: ";
 
     while (!(std::cin >> row >> col >> letter) || row < 0 || row > 2 || col < 0 || col > 2) {
          if (std::cin.eof() || std::cin.bad() ){
@@ -97,7 +97,7 @@ std::optional<bgf::Move<char>> WordConsoleUI::get_human_move(const bgf::Player<c
         }
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Wrong input. Enter row from (0-2),from column (0-2) and a letter: ";
+        std::cout << "Wrong input enter row from (0-2),from column (0-2) and a letter: ";
     }
 
     return bgf::Move<char>(row, col, letter);
